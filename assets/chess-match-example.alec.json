@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "kind": "alec.code-problem-lesson",
+  "slug": "predict-chess-matches",
+  "metadata": {
+    "name": "Turn player history into match features",
+    "description": "Learn how to reshape repeated-player match data, calculate one historical measurement per player, and compare two players with a feature a classifier can use."
+  },
+  "sourceProblem": {
+    "statement": "Use 10,000 historical chess matches between 500 players to predict player 1's result in 200 new matches.",
+    "inputs": [
+      "matchs contains player1, player2, and score1",
+      "new_matches contains player1 and player2"
+    ],
+    "output": "Print 1, 0.5, or 0 for player 1, one result per line in the original order.",
+    "successCriterion": "Accuracy must be at least 0.62.",
+    "starterAttempt": "The learner tried to count head-to-head wins and total wins inside DataFrame.apply, then planned to train ExtraTreesClassifier."
+  },
+  "learningObjective": {
+    "conceptualBottleneck": "Player IDs are labels rather than measurements, so the model needs a behavioural summary of each player's match history.",
+    "transferablePrinciple": "When identifiers repeat across event rows, aggregate each entity's history into measurements and attach those measurements to the event being predicted.",
+    "knownConcepts": [
+      "NumPy arrays",
+      "boolean masks",
+      "sklearn fit and predict"
+    ],
+    "newConcepts": [
+      "long-form entity history",
+      "Pandas groupby",
+      "Pandas map",
+      "relative features"
+    ],
+    "bridge": "Treat groupby as a loop over unique IDs plus a boolean mask, and treat map as a dictionary lookup performed for every row."
+  },
+  "blocks": [
+    {
+      "id": "orientation",
+      "type": "heading",
+      "level": 2,
+      "text": "What the model is missing"
+    },
+    {
+      "id": "identifier-problem",
+      "type": "paragraph",
+      "markdown": "A player number tells us which player appeared, but its numeric size does not measure playing ability. Player 400 is not necessarily stronger than player 200. We need to replace each identifier with a measurement derived from that player's previous results."
+    },
+    {
+      "id": "tiny-match-history",
+      "type": "table",
+      "caption": "Start with three matches.",
+      "columns": ["player1", "player2", "score1"],
+      "rows": [
+        ["A", "B", 1],
+        ["A", "C", 0.5],
+        ["B", "C", 0]
+      ]
+    },
+    {
+      "id": "reshape-heading",
+      "type": "heading",
+      "level": 2,
+      "text": "Change from match rows to player appearances"
+    },
+    {
+      "id": "reshape-reason",
+      "type": "paragraph",
+      "markdown": "The original table answers what happened in each match. To measure player history, build a table where one row means one player's appearance in one match. Each original match therefore creates two rows."
+    },
+    {
+      "id": "player-history-table",
+      "type": "table",
+      "columns": ["player", "score"],
+      "rows": [
+        ["A", 1],
+        ["B", 0],
+        ["A", 0.5],
+        ["C", 0.5],
+        ["B", 0],
+        ["C", 1]
+      ]
+    },
+    {
+      "id": "opposite-perspective",
+      "type": "callout",
+      "tone": "concept",
+      "title": "Convert the score to each player's perspective",
+      "markdown": "Player 1's score is already `score1`. Player 2's score is `1 - score1`: a player 1 win becomes a player 2 loss, a draw remains a draw, and a player 1 loss becomes a player 2 win."
+    },
+    {
+      "id": "reshape-code",
+      "type": "code",
+      "caption": "Build and stack the two perspectives.",
+      "language": "python",
+      "code": "player1_results = pd.DataFrame({\n    \"player\": matchs[\"player1\"],\n    \"score\": matchs[\"score1\"]\n})\n\nplayer2_results = pd.DataFrame({\n    \"player\": matchs[\"player2\"],\n    \"score\": 1 - matchs[\"score1\"]\n})\n\nall_results = pd.concat(\n    [player1_results, player2_results],\n    ignore_index=True\n)"
+    },
+    {
+      "id": "predict-opponent-score",
+      "type": "retrieval",
+      "prompt": "If score1 is 0, what score belongs to player 2, and why?",
+      "answer": "Player 2's score is 1.",
+      "explanation": "A score1 value of 0 means player 1 lost, so player 2 won. The expression 1 - score1 converts between the two perspectives."
+    },
+    {
+      "id": "predict-chess-matches-perspective",
+      "type": "runner",
+      "prompt": "Exercise: Create player 2's scores from player 1's scores and print the resulting array.",
+      "concept": "Convert an outcome to the other participant's perspective.",
+      "starterCode": "import numpy as np\n\nscore1 = np.array([1.0, 0.5, 0.0])\n# Create score2 from score1, then print it.\n",
+      "expectedOutput": "[0.  0.5 1. ]",
+      "solutionCode": "import numpy as np\n\nscore1 = np.array([1.0, 0.5, 0.0])\nscore2 = 1 - score1\nprint(score2)",
+      "hints": [
+        "A win must become a loss and a loss must become a win.",
+        "Subtract the entire NumPy array from 1."
+      ]
+    },
+    {
+      "id": "group-heading",
+      "type": "heading",
+      "level": 2,
+      "text": "Summarize each player's history"
+    },
+    {
+      "id": "group-explanation",
+      "type": "paragraph",
+      "markdown": "`groupby(\"player\")[\"score\"].mean()` collects rows with the same player and calculates one mean for each collection. In NumPy terms, it behaves like looping over `np.unique(players)`, selecting `scores[players == player]`, and taking that selection's mean."
+    },
+    {
+      "id": "group-code",
+      "type": "code",
+      "language": "python",
+      "code": "player_strength = all_results.groupby(\"player\")[\"score\"].mean()"
+    },
+    {
+      "id": "strength-table",
+      "type": "table",
+      "columns": ["player", "mean score"],
+      "rows": [
+        ["A", 0.75],
+        ["B", 0],
+        ["C", 0.75]
+      ]
+    },
+    {
+      "id": "predict-chess-matches-group",
+      "type": "runner",
+      "prompt": "Exercise: Reproduce the three player means using NumPy masks.",
+      "concept": "Aggregate repeated entity history.",
+      "starterCode": "import numpy as np\n\nplayers = np.array([\"A\", \"B\", \"A\", \"C\", \"B\", \"C\"])\nscores = np.array([1.0, 0.0, 0.5, 0.5, 0.0, 1.0])\n\nfor player in np.unique(players):\n    # Select this player's scores and print the player and mean.\n    pass\n",
+      "expectedOutput": "A 0.75\nB 0.0\nC 0.75",
+      "solutionCode": "import numpy as np\n\nplayers = np.array([\"A\", \"B\", \"A\", \"C\", \"B\", \"C\"])\nscores = np.array([1.0, 0.0, 0.5, 0.5, 0.0, 1.0])\n\nfor player in np.unique(players):\n    player_scores = scores[players == player]\n    print(player, player_scores.mean())",
+      "hints": [
+        "The mask `players == player` marks the rows belonging to one player.",
+        "Use that mask to index scores before taking the mean."
+      ]
+    },
+    {
+      "id": "relative-heading",
+      "type": "heading",
+      "level": 2,
+      "text": "Compare the two histories"
+    },
+    {
+      "id": "map-explanation",
+      "type": "paragraph",
+      "markdown": "`map(player_strength)` looks up one stored strength for every player ID in a column. Subtracting the two mapped columns creates a relative feature: positive means player 1 has the stronger history, zero means equal histories, and negative means player 2 has the stronger history."
+    },
+    {
+      "id": "relative-table",
+      "type": "table",
+      "columns": ["match", "strength difference", "result"],
+      "rows": [
+        ["A vs B", "0.75 - 0.00 = 0.75", 1],
+        ["A vs C", "0.75 - 0.75 = 0.00", 0.5],
+        ["B vs C", "0.00 - 0.75 = -0.75", 0]
+      ]
+    },
+    {
+      "id": "relative-code",
+      "type": "code",
+      "language": "python",
+      "code": "X = pd.DataFrame({\n    \"strength_difference\":\n        matchs[\"player1\"].map(player_strength)\n        - matchs[\"player2\"].map(player_strength)\n})"
+    },
+    {
+      "id": "predict-chess-matches-difference",
+      "type": "runner",
+      "prompt": "Exercise: Look up each side's strength and print the three strength differences.",
+      "concept": "Attach entity summaries and combine them into an event feature.",
+      "starterCode": "import numpy as np\n\nstrength = {\"A\": 0.75, \"B\": 0.0, \"C\": 0.75}\nplayer1 = np.array([\"A\", \"A\", \"B\"])\nplayer2 = np.array([\"B\", \"C\", \"C\"])\n\n# Use dictionary lookups to create and print the differences.\n",
+      "expectedOutput": "[ 0.75  0.   -0.75]",
+      "solutionCode": "import numpy as np\n\nstrength = {\"A\": 0.75, \"B\": 0.0, \"C\": 0.75}\nplayer1 = np.array([\"A\", \"A\", \"B\"])\nplayer2 = np.array([\"B\", \"C\", \"C\"])\n\np1_strength = np.array([strength[player] for player in player1])\np2_strength = np.array([strength[player] for player in player2])\nprint(p1_strength - p2_strength)",
+      "hints": [
+        "First build one numeric array for each player column.",
+        "Each array can be built with a list comprehension that looks up `strength[player]`."
+      ]
+    },
+    {
+      "id": "model-role",
+      "type": "paragraph",
+      "markdown": "The classifier now receives a measurement rather than an identifier. It learns how ranges of strength difference correspond to a player 1 win, draw, or loss. The important work happened before `fit`: the representation exposed the useful pattern."
+    },
+    {
+      "id": "leakage-warning",
+      "type": "callout",
+      "tone": "integrity",
+      "title": "Calculate history from the past",
+      "markdown": "For honest validation, split the matches first and calculate player strength from the training matches only. For the final 200 future matches, calculate strength from all 10,000 historical matches. Calculating a validation match's features from a table that includes its own result leaks part of the answer."
+    }
+  ],
+  "finalSolution": {
+    "language": "python",
+    "code": "import pandas as pd\nfrom sklearn.linear_model import LogisticRegression\n\nplayer1_results = pd.DataFrame({\n    \"player\": matchs[\"player1\"],\n    \"score\": matchs[\"score1\"]\n})\n\nplayer2_results = pd.DataFrame({\n    \"player\": matchs[\"player2\"],\n    \"score\": 1 - matchs[\"score1\"]\n})\n\nall_results = pd.concat(\n    [player1_results, player2_results],\n    ignore_index=True\n)\n\nplayer_strength = all_results.groupby(\"player\")[\"score\"].mean()\n\nX = pd.DataFrame({\n    \"strength_difference\":\n        matchs[\"player1\"].map(player_strength)\n        - matchs[\"player2\"].map(player_strength)\n})\ny = matchs[\"score1\"]\n\nmodel = LogisticRegression(max_iter=1000)\nmodel.fit(X, y)\n\nX_new = pd.DataFrame({\n    \"strength_difference\":\n        new_matches[\"player1\"].map(player_strength)\n        - new_matches[\"player2\"].map(player_strength)\n})\n\npredictions = model.predict(X_new)\nfor prediction in predictions:\n    print(f\"{prediction:g}\")",
+    "steps": [
+      "Represent every match from both players' perspectives.",
+      "Calculate each player's mean historical score.",
+      "Look up both strengths for every match.",
+      "Subtract player 2's strength from player 1's strength.",
+      "Fit the classifier and create the same feature for new matches.",
+      "Print one prediction per line using the required labels."
+    ],
+    "outputContract": "Print exactly one of 1, 0.5, or 0 per new match, one value per line and in the input order.",
+    "verification": "The solution preserves row order and produces valid class labels. Its hidden-test accuracy is not guaranteed without running the competition grader."
+  },
+  "transfer": {
+    "patternName": "Aggregate entity history, then compare",
+    "principle": "When event rows repeatedly mention the same entities, identifiers can be replaced or supplemented with measurements summarizing each entity's previous behaviour.",
+    "checklist": [
+      "What does one event row represent?",
+      "Which columns are measurements and which are identifiers?",
+      "How can every entity appearance be expressed from the same perspective?",
+      "Which historical summary is related to the target?",
+      "How should the participating entities' summaries be combined?",
+      "Were all summaries calculated using training or past data only?"
+    ],
+    "examples": [
+      {
+        "domain": "Football",
+        "identifier": "team ID",
+        "historySummary": "mean goal difference or win rate",
+        "comparison": "home team rating minus away team rating"
+      },
+      {
+        "domain": "Online marketplace",
+        "identifier": "seller ID",
+        "historySummary": "historical refund or late-delivery rate",
+        "comparison": "seller history combined with the current order's measurements"
+      },
+      {
+        "domain": "Manufacturing",
+        "identifier": "machine ID",
+        "historySummary": "historical failure rate and mean sensor level",
+        "comparison": "machine history compared with the current sensor readings"
+      }
+    ],
+    "pitfall": "A historical summary becomes target leakage when it includes the result of the row being evaluated or information from the future."
+  }
+}

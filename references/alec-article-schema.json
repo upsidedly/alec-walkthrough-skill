@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alec.local/schemas/code-problem-lesson-v1.json",
+  "title": "Alec code problem lesson",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "slug",
+    "metadata",
+    "sourceProblem",
+    "learningObjective",
+    "blocks",
+    "finalSolution",
+    "transfer"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "alec.code-problem-lesson"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "sourceProblem": {
+      "$ref": "#/$defs/sourceProblem"
+    },
+    "learningObjective": {
+      "$ref": "#/$defs/learningObjective"
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "finalSolution": {
+      "$ref": "#/$defs/finalSolution"
+    },
+    "transfer": {
+      "$ref": "#/$defs/transfer"
+    }
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "sourceProblem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "inputs", "output", "successCriterion"],
+      "properties": {
+        "statement": { "type": "string", "minLength": 1 },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "output": { "type": "string", "minLength": 1 },
+        "successCriterion": { "type": "string", "minLength": 1 },
+        "starterAttempt": { "type": "string" }
+      }
+    },
+    "learningObjective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conceptualBottleneck",
+        "transferablePrinciple",
+        "knownConcepts",
+        "newConcepts",
+        "bridge"
+      ],
+      "properties": {
+        "conceptualBottleneck": { "type": "string", "minLength": 1 },
+        "transferablePrinciple": { "type": "string", "minLength": 1 },
+        "knownConcepts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "newConcepts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "bridge": { "type": "string", "minLength": 1 }
+      }
+    },
+    "baseBlock": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "type": { "type": "string" }
+      }
+    },
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/headingBlock" },
+        { "$ref": "#/$defs/paragraphBlock" },
+        { "$ref": "#/$defs/tableBlock" },
+        { "$ref": "#/$defs/codeBlock" },
+        { "$ref": "#/$defs/calloutBlock" },
+        { "$ref": "#/$defs/runnerBlock" },
+        { "$ref": "#/$defs/retrievalBlock" }
+      ]
+    },
+    "headingBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "level", "text"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "heading" },
+            "level": { "type": "integer", "minimum": 2, "maximum": 3 },
+            "text": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "paragraphBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "markdown"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "paragraph" },
+            "markdown": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "tableBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "columns", "rows"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "table" },
+            "caption": { "type": "string" },
+            "columns": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" }
+            },
+            "rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": ["string", "number", "boolean", "null"]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "codeBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "language", "code"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "code" },
+            "caption": { "type": "string" },
+            "language": { "type": "string", "minLength": 1 },
+            "code": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "calloutBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "tone", "title", "markdown"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "callout" },
+            "tone": {
+              "enum": ["concept", "warning", "integrity", "output"]
+            },
+            "title": { "type": "string", "minLength": 1 },
+            "markdown": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "runnerBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type",
+            "prompt",
+            "concept",
+            "starterCode",
+            "expectedOutput",
+            "solutionCode",
+            "hints"
+          ],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "runner" },
+            "prompt": { "type": "string", "minLength": 1 },
+            "concept": { "type": "string", "minLength": 1 },
+            "starterCode": { "type": "string", "minLength": 1 },
+            "expectedOutput": { "type": "string" },
+            "solutionCode": { "type": "string", "minLength": 1 },
+            "hints": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      ]
+    },
+    "retrievalBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/baseBlock" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "prompt", "answer", "explanation"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "retrieval" },
+            "prompt": { "type": "string", "minLength": 1 },
+            "answer": { "type": "string", "minLength": 1 },
+            "explanation": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "finalSolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "code",
+        "steps",
+        "outputContract",
+        "verification"
+      ],
+      "properties": {
+        "language": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "outputContract": { "type": "string", "minLength": 1 },
+        "verification": { "type": "string", "minLength": 1 }
+      }
+    },
+    "transfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "patternName",
+        "principle",
+        "checklist",
+        "examples",
+        "pitfall"
+      ],
+      "properties": {
+        "patternName": { "type": "string", "minLength": 1 },
+        "principle": { "type": "string", "minLength": 1 },
+        "checklist": {
+          "type": "array",
+          "minItems": 3,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "examples": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "domain",
+              "identifier",
+              "historySummary",
+              "comparison"
+            ],
+            "properties": {
+              "domain": { "type": "string", "minLength": 1 },
+              "identifier": { "type": "string", "minLength": 1 },
+              "historySummary": { "type": "string", "minLength": 1 },
+              "comparison": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "pitfall": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

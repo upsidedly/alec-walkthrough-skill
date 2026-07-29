@@ -1,0 +1,4 @@
+interface:
+  display_name: "Alec Code Problem Teacher"
+  short_description: "Turn code problems into transferable lessons"
+  default_prompt: "Use $teach-code-problems-for-alec to turn this coding problem into an importable Alec lesson."
